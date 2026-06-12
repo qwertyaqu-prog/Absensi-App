@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Absensi</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <style>
+        .admin-grid { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+        .admin-sidebar { background: #1f2937; color: white; padding: 20px; }
+        .admin-sidebar h2 { margin-bottom: 30px; font-size: 20px; }
+        .admin-nav a { display: block; padding: 12px; color: #9ca3af; text-decoration: none; border-radius: 6px; margin-bottom: 5px; }
+        .admin-nav a:hover, .admin-nav a.active { background: #374151; color: white; }
+        .admin-content { padding: 30px; background: #f3f4f6; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; }
+        .tab { padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { border-bottom-color: #2563eb; color: #2563eb; font-weight: 500; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-yellow { background: #fef3c7; color: #92400e; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-bar input, .filter-bar select { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; }
+        .stats-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-box h4 { color: #6b7280; font-size: 14px; margin-bottom: 8px; }
+        .stat-box .number { font-size: 32px; font-weight: bold; color: #111827; }
+    </style>
+</head>
+<body>
+    <div class="admin-grid">
+        <!-- Sidebar -->
+        <div class="admin-sidebar">
+            <h2>⚙️ Admin Panel</h2>
+            <nav class="admin-nav">
+                <a href="#" class="active" onclick="showTab('dashboard')">📊 Dashboard</a>
+                <a href="#" onclick="showTab('employees')">👥 Karyawan</a>
+                <a href="#" onclick="showTab('attendance')">📋 Absensi Hari Ini</a>
+                <a href="#" onclick="showTab('reports')">📈 Laporan</a>
+                <a href="/dashboard.html">← Kembali ke User</a>
+                <a href="#" onclick="logout()">🚪 Logout</a>
+            </nav>
+        </div>
+
+        <!-- Content -->
+        <div class="admin-content">
+            <div class="admin-header">
+                <h1 id="pageTitle">Dashboard Admin</h1>
+                <div>
+                    <span id="adminName">Admin</span>
+                </div>
+            </div>
+
+            <!-- Dashboard Tab -->
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="stats-cards">
+                    <div class="stat-box">
+                        <h4>Total Karyawan</h4>
+                        <div class="number" id="totalEmployees">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <h4>Hadir Hari Ini</h4>
+                        <div class="number" id="todayPresent">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <h4>Terlambat</h4>
+                        <div class="number" id="todayLate">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <h4>Belum Absen</h4>
+                        <div class="number" id="todayAbsent">0</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>Aktivitas Terbaru</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Karyawan</th>
+                                <th>Aktivitas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentActivity"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Employees Tab -->
+            <div id="tab-employees" class="tab-content">
+                <div class="filter-bar">
+                    <button class="btn btn-primary" onclick="openModal('addEmployee')">+ Tambah Karyawan</button>
+                    <input type="text" id="searchEmployee" placeholder="Cari karyawan..." onkeyup="loadEmployees()">
+                </div>
+                
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeesTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Attendance Tab -->
+            <div id="tab-attendance" class="tab-content">
+                <div class="filter-bar">
+                    <input type="date" id="attDate" onchange="loadAllAttendance()">
+                    <select id="deptFilter" onchange="loadAllAttendance()">
+                        <option value="">Semua Department</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="exportAttendance()">📥 Export</button>
+                </div>
+                
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Status</th>
+                                <th>Durasi</th>
+                                <th>Tipe</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="tab-reports" class="tab-content">
+                <div class="filter-bar">
+                    <select id="reportMonth">
+                        <option value="01">Januari</option>
+                        <option value="02">Februari</option>
+                        <option value="03">Maret</option>
+                        <option value="04">April</option>
+                        <option value="05">Mei</option>
+                        <option value="06">Juni</option>
+                        <option value="07">Juli</option>
+                        <option value="08">Agustus</option>
+                        <option value="09">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                    </select>
+                    <select id="reportYear">
+                        <script>
+                            const currentYear = new Date().getFullYear();
+                            for (let y = 2024; y <= 2030; y++) {
+                                document.write(`<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}</option>`);
+                            }
+                        </script>
+                    </select>
+                    <button class="btn btn-primary" onclick="generateReport()">Generate</button>
+                    <button class="btn btn-success" onclick="exportReport()">📥 Export Excel</button>
+                </div>
+                
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama</th>
+                                <th>Hadir</th>
+                                <th>Terlambat</th>
+                                <th>Absen</th>
+                                <th>Total Jam</th>
+                                <th>Lembur</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Add Employee -->
+    <div id="modal-addEmployee" class="modal">
+        <div class="modal-content">
+            <h3>Tambah Karyawan Baru</h3>
+            <form id="addEmployeeForm" onsubmit="saveEmployee(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>No. Karyawan</label>
+                        <input type="text" id="empNumber" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Lengkap</label>
+                        <input type="text" id="empName" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="empEmail" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select id="empDept"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="empPassword" value="password123">
+                    </div>
+                </div>
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn" onclick="closeModal('addEmployee')">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Employee -->
+    <div id="modal-editEmployee" class="modal">
+        <div class="modal-content">
+            <h3>Edit Karyawan</h3>
+            <form id="editEmployeeForm" onsubmit="updateEmployee(event)">
+                <input type="hidden" id="editId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>No. Karyawan</label>
+                        <input type="text" id="editNumber" readonly style="background: #f3f4f6;">
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Lengkap</label>
+                        <input type="text" id="editName" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="editEmail" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select id="editDept"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="editStatus">
+                            <option value="1">Aktif</option>
+                            <option value="0">Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password Baru (kosongkan jika tidak diubah)</label>
+                    <input type="password" id="editPassword" placeholder="••••••••">
+                </div>
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn" onclick="closeModal('editEmployee')">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Absensi -->
+    <div id="modal-editAttendance" class="modal">
+        <div class="modal-content">
+            <h3>✏️ Edit Data Absensi</h3>
+            <form id="editAttendanceForm" onsubmit="updateAttendance(event)">
+                <input type="hidden" id="editAttId">
+                
+                <div class="form-group">
+                    <label>Karyawan</label>
+                    <input type="text" id="editAttName" readonly style="background: #f3f4f6;">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Jam Masuk</label>
+                        <input type="datetime-local" id="editCheckIn" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Jam Keluar</label>
+                        <input type="datetime-local" id="editCheckOut">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="editAttStatus" required>
+                            <option value="present">Hadir Tepat Waktu</option>
+                            <option value="late">Terlambat</option>
+                            <option value="absent">Absen</option>
+                            <option value="on_leave">Cuti</option>
+                            <option value="sick">Sakit</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Jam Kerja (auto)</label>
+                        <input type="number" id="editWorkHours" step="0.1" readonly style="background: #f3f4f6;">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Terlambat (menit)</label>
+                        <input type="number" id="editLateMinutes" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Pulang Cepat (menit)</label>
+                        <input type="number" id="editEarlyMinutes" min="0">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Keterangan</label>
+                    <textarea id="editAttNotes" rows="2" placeholder="Alasan edit..."></textarea>
+                </div>
+                
+                <div style="margin-top: 20px; padding: 15px; background: #fef3c7; border-radius: 6px; font-size: 13px;">
+                    <strong>⚠️ Perubahan oleh Admin</strong><br>
+                    <span id="editAttEditor">-</span>
+                </div>
+                
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn" onclick="closeModal('editAttendance')">Batal</button>
+                    <button type="submit" class="btn btn-primary">💾 Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Absensi Manual -->
+    <div id="modal-addAttendance" class="modal">
+        <div class="modal-content">
+            <h3>➕ Tambah Absensi Manual</h3>
+            <form id="addAttendanceForm" onsubmit="addManualAttendance(event)">
+                <div class="form-group">
+                    <label>Pilih Karyawan</label>
+                    <select id="manualEmployee" required>
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tanggal</label>
+                    <input type="date" id="manualDate" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Jam Masuk</label>
+                        <input type="time" id="manualTimeIn" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Jam Keluar</label>
+                        <input type="time" id="manualTimeOut">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="manualStatus" required>
+                        <option value="present">Hadir</option>
+                        <option value="late">Terlambat</option>
+                        <option value="absent">Absen</option>
+                        <option value="on_leave">Cuti</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Keterangan</label>
+                    <textarea id="manualNotes" rows="2" placeholder="Alasan manual entry..."></textarea>
+                </div>
+                
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn" onclick="closeModal('addAttendance')">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        // Check admin
+        if (!user.is_admin) {
+            alert('Akses ditolak!');
+            window.location.href = '/dashboard.html';
+        }
+        
+        document.getElementById('adminName').textContent = user.full_name || user.email;
+        document.getElementById('attDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('reportMonth').value = String(new Date().getMonth() + 1).padStart(2, '0');
+        document.getElementById('reportYear').value = new Date().getFullYear();
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.querySelectorAll('.admin-nav a').forEach(a => a.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('pageTitle').textContent = {
+                'dashboard': 'Dashboard Admin',
+                'employees': 'Manajemen Karyawan',
+                'attendance': 'Data Absensi',
+                'reports': 'Laporan Bulanan'
+            }[tab];
+            
+            if (tab === 'employees') loadEmployees();
+            if (tab === 'attendance') { loadDepartments().then(() => loadAllAttendance()); }
+            if (tab === 'dashboard') loadDashboard();
+        }
+
+        function openModal(id) {
+            document.getElementById('modal-' + id).classList.add('active');
+            if (id === 'addEmployee') loadDepartments();
+        }
+
+        function closeModal(id) {
+            document.getElementById('modal-' + id).classList.remove('active');
+        }
+
+        // Load Dashboard Stats
+        async function loadDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Get all employees count
+            const emps = await api('/api/admin/employees');
+            document.getElementById('totalEmployees').textContent = emps.length;
+            
+            // Get today's attendance
+            const att = await api('/api/admin/attendances?date=' + today);
+            const present = att.filter(a => a.status === 'present').length;
+            const late = att.filter(a => a.status === 'late').length;
+            const absent = emps.length - att.length;
+            
+            document.getElementById('todayPresent').textContent = present;
+            document.getElementById('todayLate').textContent = late;
+            document.getElementById('todayAbsent').textContent = absent > 0 ? absent : 0;
+        }
+
+        // Load Employees
+        async function loadEmployees() {
+            const search = document.getElementById('searchEmployee').value.toLowerCase();
+            const emps = await api('/api/admin/employees');
+            const filtered = emps.filter(e => 
+                e.full_name.toLowerCase().includes(search) || 
+                e.email.toLowerCase().includes(search)
+            );
+            
+            document.getElementById('employeesTable').innerHTML = filtered.map((e, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${e.full_name}</td>
+                    <td>${e.email}</td>
+                    <td>${e.department_name || '-'}</td>
+                    <td><span class="badge ${e.is_active ? 'badge-green' : 'badge-red'}">${e.is_active ? 'Aktif' : 'Nonaktif'}</span></td>
+                    <td>
+                        <button class="btn btn-sm" onclick="editEmployee(${e.id})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteEmployee(${e.id})">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadDepartments() {
+            const depts = await api('/api/departments');
+            const deptOptions = '<option value="">Semua Department</option>' + 
+                depts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            
+            // Isi filter di tab attendance
+            document.getElementById('deptFilter').innerHTML = deptOptions;
+            
+            // Isi dropdown di modal tambah karyawan (jika ada)
+            const empDeptEl = document.getElementById('empDept');
+            if (empDeptEl) {
+                empDeptEl.innerHTML = depts.map(d => 
+                    `<option value="${d.id}">${d.name}</option>`
+                ).join('');
+            }
+        }
+
+        async function saveEmployee(e) {
+            e.preventDefault();
+            const data = {
+                employee_number: document.getElementById('empNumber').value,
+                full_name: document.getElementById('empName').value,
+                email: document.getElementById('empEmail').value,
+                department_id: document.getElementById('empDept').value,
+                password: document.getElementById('empPassword').value
+            };
+            
+            const res = await fetch('/api/admin/employees', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                closeModal('addEmployee');
+                loadEmployees();
+                showToast('Karyawan berhasil ditambahkan');
+            } else {
+                const err = await res.json();
+                alert(err.error || 'Gagal menambahkan');
+            }
+        }
+
+        // Load All Attendance
+        async function loadAllAttendance() {
+            const date = document.getElementById('attDate').value;
+            const dept = document.getElementById('deptFilter').value;
+            
+            let url = '/api/admin/attendances?date=' + date;
+            if (dept) url += '&department_id=' + dept;
+            
+            const att = await api(url);
+            
+            if (att.length === 0) {
+                document.getElementById('attendanceTable').innerHTML = 
+                    '<tr><td colspan="7" style="text-align: center; padding: 40px;">' +
+                    '<p>Tidak ada data absensi</p>' +
+                    '<button class="btn btn-primary" onclick="openAddAttendance()" style="margin-top: 10px;">+ Tambah Manual</button>' +
+                    '</td></tr>';
+                return;
+            }
+            
+            document.getElementById('attendanceTable').innerHTML = att.map(a => `
+                <tr>
+                    <td>
+                        <strong>${a.full_name}</strong><br>
+                        <small>${a.employee_number}</small>
+                    </td>
+                    <td>${a.check_in ? moment(a.check_in).format('HH:mm') : '-'}</td>
+                    <td>${a.check_out ? moment(a.check_out).format('HH:mm') : '-'}</td>
+                    <td><span class="badge badge-${a.status === 'present' ? 'green' : a.status === 'late' ? 'yellow' : 'red'}">${a.status}</span></td>
+                    <td>${a.work_hours ? a.work_hours.toFixed(1) + ' jam' : '-'}</td>
+                    <td>${a.is_manual ? '✋ Manual' : '📱 Sistem'}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="editAttendance(${a.id})">✏️ Edit</button>
+                        ${!a.check_out ? `<button class="btn btn-success btn-sm" onclick="forceCheckout(${a.id})">🏁 Force CO</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Generate Report
+        async function generateReport() {
+            const month = document.getElementById('reportMonth').value;
+            const year = document.getElementById('reportYear').value;
+            
+            const data = await api(`/api/reports/monthly?month=${month}&year=${year}`);
+            
+            document.getElementById('reportTable').innerHTML = data.map((r, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${r.full_name}</td>
+                    <td>${r.present_days || 0}</td>
+                    <td>${r.late_days || 0}</td>
+                    <td>${r.absent_days || 0}</td>
+                    <td>${(r.total_work_hours || 0).toFixed(1)}</td>
+                    <td>${(r.total_overtime || 0).toFixed(1)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function exportReport() {
+            let csv = 'No,Nama,Hadir,Terlambat,Absen,Total Jam,Lembur\n';
+            document.querySelectorAll('#reportTable tr').forEach((row, i) => {
+                const cells = row.querySelectorAll('td');
+                csv += Array.from(cells).map(c => c.textContent).join(',') + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `laporan-absensi-${document.getElementById('reportMonth').value}-${document.getElementById('reportYear').value}.csv`;
+            a.click();
+        }
+
+        function exportAttendance() {
+            alert('Export fitur - implementasi sesuai kebutuhan');
+        }
+
+        // Buka modal edit dengan data karyawan
+        async function editEmployee(id) {
+            // Ambil data karyawan
+            const res = await fetch(`/api/admin/employees/${id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const emp = await res.json();
+
+            if (!res.ok) {
+                alert('Gagal mengambil data karyawan');
+                return;
+            }
+
+            // Isi form
+            document.getElementById('editId').value = emp.id;
+            document.getElementById('editNumber').value = emp.employee_number;
+            document.getElementById('editName').value = emp.full_name;
+            document.getElementById('editEmail').value = emp.email;
+            document.getElementById('editStatus').value = emp.is_active;
+            document.getElementById('editPassword').value = '';
+
+            // Load departments
+            const depts = await api('/api/departments');
+            document.getElementById('editDept').innerHTML = depts.map(d => 
+                `<option value="${d.id}" ${d.id == emp.department_id ? 'selected' : ''}>${d.name}</option>`
+            ).join('');
+
+            // Buka modal
+            document.getElementById('modal-editEmployee').classList.add('active');
+        }
+
+        // Update karyawan
+        async function updateEmployee(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('editId').value;
+            const data = {
+                full_name: document.getElementById('editName').value,
+                email: document.getElementById('editEmail').value,
+                department_id: document.getElementById('editDept').value,
+                is_active: parseInt(document.getElementById('editStatus').value),
+                password: document.getElementById('editPassword').value || null
+            };
+
+            const res = await fetch(`/api/admin/employees/${id}`, {
+                method: 'PUT',
+                headers: { 
+                    'Authorization': `Bearer ${token}`, 
+                    'Content-Type': 'application/json' 
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal('editEmployee');
+                loadEmployees();
+                showToast('Karyawan berhasil diupdate');
+            } else {
+                const err = await res.json();
+                alert(err.error || 'Gagal mengupdate karyawan');
+            }
+        }
+
+        // Delete karyawan
+        async function deleteEmployee(id) {
+            if (!confirm('Yakin hapus karyawan ini? Data tidak bisa dikembalikan!')) return;
+
+            const res = await fetch(`/api/admin/employees/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (res.ok) {
+                showToast('Karyawan dihapus');
+                loadEmployees();
+            } else {
+                alert('Gagal menghapus karyawan');
+            }
+        }
+
+        // Edit absensi - Buka modal
+        async function editAttendance(id) {
+            const res = await fetch(`/api/admin/attendances/${id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (!res.ok) {
+                alert('Gagal mengambil data absensi');
+                return;
+            }
+            
+            const att = await res.json();
+            
+            // Isi form
+            document.getElementById('editAttId').value = att.id;
+            document.getElementById('editAttName').value = `${att.full_name} (${att.employee_number})`;
+            document.getElementById('editCheckIn').value = att.check_in ? moment(att.check_in).format('YYYY-MM-DDTHH:mm') : '';
+            document.getElementById('editCheckOut').value = att.check_out ? moment(att.check_out).format('YYYY-MM-DDTHH:mm') : '';
+            document.getElementById('editAttStatus').value = att.status;
+            document.getElementById('editWorkHours').value = att.work_hours || 0;
+            document.getElementById('editLateMinutes').value = att.late_minutes || 0;
+            document.getElementById('editEarlyMinutes').value = att.early_leave_minutes || 0;
+            document.getElementById('editAttNotes').value = att.notes || '';
+            document.getElementById('editAttEditor').textContent = `Admin: ${user.full_name || user.email} - ${moment().format('DD MMM YYYY HH:mm')}`;
+            
+            // Hitung otomatis saat checkout berubah
+            document.getElementById('editCheckOut').onchange = calculateEditHours;
+            document.getElementById('editCheckIn').onchange = calculateEditHours;
+            
+            openModal('editAttendance');
+        }
+        
+        // Hitung jam kerja otomatis
+        function calculateEditHours() {
+            const checkIn = document.getElementById('editCheckIn').value;
+            const checkOut = document.getElementById('editCheckOut').value;
+            
+            if (checkIn && checkOut) {
+                const start = moment(checkIn);
+                const end = moment(checkOut);
+                const hours = end.diff(start, 'hours', true);
+                document.getElementById('editWorkHours').value = hours > 0 ? hours.toFixed(2) : 0;
+            }
+        }
+        
+        // Update absensi
+        async function updateAttendance(e) {
+            e.preventDefault();
+            
+            const data = {
+                check_in: document.getElementById('editCheckIn').value,
+                check_out: document.getElementById('editCheckOut').value || null,
+                status: document.getElementById('editAttStatus').value,
+                late_minutes: parseInt(document.getElementById('editLateMinutes').value) || 0,
+                early_leave_minutes: parseInt(document.getElementById('editEarlyMinutes').value) || 0,
+                work_hours: parseFloat(document.getElementById('editWorkHours').value) || 0,
+                notes: document.getElementById('editAttNotes').value,
+                is_manual: 1
+            };
+            
+            const id = document.getElementById('editAttId').value;
+            
+            const res = await fetch(`/api/admin/attendances/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                showToast('✅ Absensi berhasil diupdate!');
+                closeModal('editAttendance');
+                loadAllAttendance(); // Refresh tabel
+            } else {
+                const err = await res.json();
+                alert(err.error || 'Gagal mengupdate absensi');
+            }
+        }
+        
+        // Buka modal tambah manual
+        async function openAddAttendance() {
+            // Load daftar karyawan
+            const emps = await api('/api/admin/employees');
+            document.getElementById('manualEmployee').innerHTML = 
+                '<option value="">Pilih Karyawan</option>' +
+                emps.map(e => `<option value="${e.id}">${e.full_name} (${e.employee_number})</option>`).join('');
+            
+            document.getElementById('manualDate').value = moment().format('YYYY-MM-DD');
+            openModal('addAttendance');
+        }
+        
+        // Tambah absensi manual
+        async function addManualAttendance(e) {
+            e.preventDefault();
+            
+            const date = document.getElementById('manualDate').value;
+            const timeIn = document.getElementById('manualTimeIn').value;
+            const timeOut = document.getElementById('manualTimeOut').value;
+            
+            const data = {
+                employee_id: document.getElementById('manualEmployee').value,
+                check_in: `${date} ${timeIn}:00`,
+                check_out: timeOut ? `${date} ${timeOut}:00` : null,
+                status: document.getElementById('manualStatus').value,
+                notes: document.getElementById('manualNotes').value || 'Manual entry by admin'
+            };
+            
+            const res = await fetch('/api/admin/attendances', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                showToast('✅ Absensi manual berhasil ditambahkan!');
+                closeModal('addAttendance');
+                loadAllAttendance();
+            } else {
+                const err = await res.json();
+                alert(err.error || 'Gagal menambahkan absensi');
+            }
+        }
+        
+        // Force checkout (jika karyawan lupa checkout)
+        async function forceCheckout(id) {
+            if (!confirm('Force checkout sekarang? Jam akan tercatat saat ini.')) return;
+            
+            const res = await fetch(`/api/admin/attendances/${id}/checkout`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (res.ok) {
+                showToast('✅ Force checkout berhasil!');
+                loadAllAttendance();
+            } else {
+                alert('Gagal force checkout');
+            }
+        }
+
+        // Init
+        loadDashboard();
+        loadDepartments();
+    </script>
+</body>
+</html>

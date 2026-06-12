@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Absensi</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📋 AbsensiPro</h2>
+            </div>
+            
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">👤</div>
+                <div class="user-details">
+                    <div class="user-name" id="userName">Loading...</div>
+                    <div class="user-role" id="userRole">Karyawan</div>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="/dashboard.html" class="nav-item active">
+                    <span>🏠</span> Dashboard
+                </a>
+                <a href="/laporan.html" class="nav-item">
+                    <span>📊</span> Riwayat Absensi
+                </a>
+                <a href="#" class="nav-item" onclick="logout()">
+                    <span>🚪</span> Keluar
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Dashboard</h1>
+                <span class="status-badge status-present" id="todayStatus">Hari Ini</span>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon green">✅</div>
+                    <div class="stat-content">
+                        <h3 id="statPresent">0</h3>
+                        <p>Hadir Bulan Ini</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon yellow">⏰</div>
+                    <div class="stat-content">
+                        <h3 id="statLate">0</h3>
+                        <p>Terlambat</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue">⏱️</div>
+                    <div class="stat-content">
+                        <h3 id="statHours">0</h3>
+                        <p>Total Jam Kerja</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">💰</div>
+                    <div class="stat-content">
+                        <h3 id="statOvertime">0</h3>
+                        <p>Jam Lembur</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Section -->
+            <div class="attendance-section">
+                <!-- Clock In/Out -->
+                <div class="card clock-section">
+                    <div class="time-display" id="clock">00:00:00</div>
+                    <div class="date-display" id="date">Loading...</div>
+                    
+                    <div id="attendanceButtons">
+                        <button class="btn btn-primary btn-checkin" id="btnCheckIn" onclick="checkIn()">
+                            <span class="icon">📷</span>
+                            <span>CHECK IN</span>
+                        </button>
+                        
+                        <button class="btn btn-danger btn-checkin hidden" id="btnCheckOut" onclick="checkOut()">
+                            <span class="icon">🏃</span>
+                            <span>CHECK OUT</span>
+                        </button>
+                    </div>
+                    
+                    <div id="checkedInInfo" class="hidden">
+                        <span class="status-badge status-present">✅ Sudah Check In</span>
+                        <p style="margin-top: 10px; color: var(--gray-600);">
+                            Check In: <strong id="checkInTime">--:--</strong>
+                        </p>
+                    </div>
+                    
+                    <div class="location-info">
+                        <h4>📍 Lokasi Anda</h4>
+                        <p id="locationText">Mendeteksi lokasi...</p>
+                        <p id="distanceText">-</p>
+                    </div>
+                </div>
+
+                <!-- Today's Status -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Status Hari Ini</h3>
+                    </div>
+                    
+                    <div id="todayDetails">
+                        <table class="data-table">
+                            <tr>
+                                <td>Status Kehadiran</td>
+                                <td><span class="status-badge status-absent" id="attendanceStatus">Belum Absen</span></td>
+                            </tr>
+                            <tr>
+                                <td>Jam Masuk</td>
+                                <td id="inTime">-</td>
+                            </tr>
+                            <tr>
+                                <td>Jam Keluar</td>
+                                <td id="outTime">-</td>
+                            </tr>
+                            <tr>
+                                <td>Durasi Kerja</td>
+                                <td id="workDuration">-</td>
+                            </tr>
+                            <tr>
+                                <td>Keterlambatan</td>
+                                <td id="lateInfo">-</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent History -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Riwayat Absensi Terakhir</h3>
+                    <a href="/laporan.html" class="btn btn-primary">Lihat Semua</a>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Status</th>
+                                <th>Durasi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTable">
+                            <tr><td colspan="5" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <span id="toastIcon">✅</span>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+            document.getElementById('date').textContent = now.toLocaleDateString('id-ID', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Load Dashboard Data
+        async function loadDashboard() {
+            try {
+                const res = await fetch('/api/dashboard', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                // Update stats
+                document.getElementById('statPresent').textContent = data.stats.present_days || 0;
+                document.getElementById('statLate').textContent = data.stats.late_days || 0;
+                document.getElementById('statHours').textContent = (data.stats.total_hours || 0).toFixed(1) + 'h';
+                document.getElementById('statOvertime').textContent = (data.stats.total_overtime || 0).toFixed(1) + 'h';
+                
+                // Update today's status
+                if (data.today) {
+                    document.getElementById('btnCheckIn').classList.add('hidden');
+                    document.getElementById('checkedInInfo').classList.remove('hidden');
+                    document.getElementById('checkInTime').textContent = 
+                        new Date(data.today.check_in).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    
+                    document.getElementById('attendanceStatus').textContent = data.today.status;
+                    document.getElementById('attendanceStatus').className = `status-badge status-${data.today.status}`;
+                    document.getElementById('inTime').textContent = new Date(data.today.check_in).toLocaleTimeString('id-ID');
+                    
+                    if (data.today.check_out) {
+                        document.getElementById('outTime').textContent = new Date(data.today.check_out).toLocaleTimeString('id-ID');
+                        document.getElementById('workDuration').textContent = data.today.work_hours + ' jam';
+                        document.getElementById('btnCheckOut').classList.add('hidden');
+                    } else {
+                        document.getElementById('btnCheckOut').classList.remove('hidden');
+                    }
+                    
+                    if (data.today.late_minutes > 0) {
+                        document.getElementById('lateInfo').textContent = data.today.late_minutes + ' menit';
+                    }
+                }
+                
+                // Update recent table
+                const tbody = document.getElementById('recentTable');
+                tbody.innerHTML = data.recent.map(a => `
+                    <tr>
+                        <td>${new Date(a.check_in).toLocaleDateString('id-ID')}</td>
+                        <td>${new Date(a.check_in).toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})}</td>
+                        <td>${a.check_out ? new Date(a.check_out).toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'}) : '-'}</td>
+                        <td><span class="status-badge status-${a.status}">${a.status}</span></td>
+                        <td>${a.work_hours ? a.work_hours.toFixed(1) + ' jam' : '-'}</td>
+                    </tr>
+                `).join('');
+                
+            } catch (err) {
+                console.error('Error loading dashboard:', err);
+            }
+        }
+
+        // Geolocation
+        let userLocation = null;
+        let officeLocation = { lat: -6.2088, lng: 106.8456, radius: 100 }; // Default Jakarta
+
+        // Check InMedia)
+async function checkIn() {
+    const btn = document.getElementById('btnCheckIn');
+    btn.disabled = true;
+    
+    try {
+        const res = await fetch('/api/attendance/checkin', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+            // TIDAK ADA BODY - lokasi tidak dikirim
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+            showToast(data.message, 'success');
+            loadDashboard();
+        } else {
+            throw new Error(data.error);
+        }
+    } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+    }
+}
+
+async function checkOut() {
+    const btn = document.getElementById('btnCheckOut');
+    btn.disabled = true;
+    
+    try {
+        const res = await fetch('/api/attendance/checkout', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+            // TIDAK ADA BODY - lokasi tidak dikirim
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+            showToast('Check out berhasil!', 'success');
+            loadDashboard();
+        } else {
+            throw new Error(data.error);
+        }
+    } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+    }
+}
+
+        // Initialize
+        checkAuth();
+        loadUser();
+        loadDashboard();
+    </script>
+</body>
+</html>
